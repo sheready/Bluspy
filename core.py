@@ -110,16 +110,21 @@ def to_card_name(target: BluezTarget) -> str:
 
 
 def to_source_name(target: BluezTarget) -> str:
-    return "bluez_input." + normalize_address(target=target) + ".0"
+    return "bluez_input." + normalize_address(target=target) + ".1"
 
 
 def record(target: BluezTarget, outfile: str, verbose: bool = True):
     source_name = to_source_name(target)
     card_name = to_card_name(target)
-    run_and_check(
-        shlex.split(f"pactl set-card-profile {card_name} headset-head-unit-msbc"),
-        verbose=verbose,
-    )
+    for profile in ["headset-head-unit-msbc", "headset-head-unit", "headset-head-unit-cvsd"]:
+        try:
+            run_and_check(
+                shlex.split(f"pactl set-card-profile {card_name} {profile}"),
+                verbose=verbose,
+            )
+            break
+        except Exception:
+            continue
     try:
         run_and_check(["parecord", "-d", source_name, outfile], verbose=verbose)
     except KeyboardInterrupt:
